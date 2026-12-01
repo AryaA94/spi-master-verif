@@ -1,0 +1,4 @@
+# Exact pins. cocotb 1.9.2 is used (not 2.x) because cocotb 2.x requires
+# Verilator >= 5.036, and Ubuntu 24.04 apt ships Verilator 5.020.
+cocotb==1.9.2
+pytest==8.3.4

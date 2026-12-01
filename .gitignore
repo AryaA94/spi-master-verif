@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# cocotb / simulator outputs
+sim_build/
+results.xml
+*.vcd
+*.fst
+*.ghw
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
