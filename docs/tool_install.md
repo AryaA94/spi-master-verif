@@ -5,7 +5,7 @@ Verified on **Ubuntu 24.04.5 LTS** (Linux container) and on the GitHub Actions
 
 | Tool | Version used | Source |
 |---|---|---|
-| Python | 3.13 | system / `actions/setup-python` |
+| Python | 3.13 (local), 3.12 (CI runner) | system `/usr/bin/python3` in a venv |
 | Verilator | 5.020 | `apt install verilator` |
 | Icarus Verilog | 12.0 | `apt install iverilog` |
 | cocotb | 1.9.2 | `pip install -r requirements.txt` |
@@ -17,7 +17,7 @@ Verified on **Ubuntu 24.04.5 LTS** (Linux container) and on the GitHub Actions
 
 ```bash
 sudo apt-get update && sudo apt-get install -y verilator iverilog gtkwave
-python3 -m venv .venv && source .venv/bin/activate
+/usr/bin/python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -32,6 +32,13 @@ need Verilator built from source (slow in CI). cocotb 1.9.2's minimum is 4.106.
 With cocotb 1.9.2, `make` exits 0 even when a test fails. `make test` therefore
 runs `scripts/check_results.py`, which reads `tests/results.xml` and exits
 non-zero on any failure, so CI goes red when it should.
+
+## Gotcha: use the system Python
+
+apt's Verilator calls `/usr/bin/python3` while building the simulator, and
+cocotb sets `PYTHONHOME` to the Python it is installed in. If those differ
+(e.g. `actions/setup-python` 3.13 vs runner system 3.12) the build dies with
+`No module named 'encodings'`. So the venv must be made from `/usr/bin/python3`.
 
 ## Waveforms
 

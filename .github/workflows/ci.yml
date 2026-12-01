@@ -14,10 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
       - name: Install simulators (Ubuntu 24.04 apt)
         run: |
           sudo apt-get update
@@ -25,8 +21,15 @@ jobs:
           verilator --version
           iverilog -V 2>&1 | head -1
 
-      - name: Install Python dependencies (pinned)
-        run: pip install -r requirements.txt
+      # Use the system Python (no setup-python): apt's Verilator runs
+      # /usr/bin/python3 during its build, and cocotb exports PYTHONHOME for
+      # the Python it is installed in. They must be the same interpreter.
+      - name: Install Python dependencies (pinned, system-Python venv)
+        run: |
+          /usr/bin/python3 -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          .venv/bin/python --version
+          .venv/bin/pip install -r requirements.txt
 
       - name: Unit tests (Python helpers)
         run: make unit

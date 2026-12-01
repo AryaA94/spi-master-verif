@@ -14,7 +14,7 @@ Needs Ubuntu 24.04 (or similar) with `verilator` and `iverilog` installed
 
 ```bash
 git clone https://github.com/AryaA94/spi-master-verif.git && cd spi-master-verif
-python3 -m venv .venv && source .venv/bin/activate
+/usr/bin/python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 make test            # cocotb tests on Verilator (SIM=icarus for Icarus)
 make unit            # pytest for the Python helper scripts
@@ -32,7 +32,7 @@ docs/       spec and tool notes
 ## Tools and versions
 
 See [docs/tool_install.md](docs/tool_install.md). Short version: Verilator 5.020,
-Icarus Verilog 12.0, cocotb 1.9.2, Python 3.13, Ubuntu 24.04.
+Icarus Verilog 12.0, cocotb 1.9.2, Python 3.13 locally / 3.12 in CI (system Python), Ubuntu 24.04.
 
 ## Results
 
