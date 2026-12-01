@@ -47,8 +47,11 @@ async def test_output_follows_input(dut):
     await start_clock(dut)
     await reset(dut)
 
-    # TODO(arya): for a few test values (e.g. 0x00, 0xFF, 0x5A):
-    #   1. wait for a falling edge, then drive dut.d with the value
-    #   2. wait for the next rising edge, then ReadOnly()
-    #   3. assert dut.q.value equals the value, with a helpful message
-    raise NotImplementedError("TODO(arya): write the body of this test")
+    for value in (0x00, 0xFF, 0x5A, 0xA5):
+        await FallingEdge(dut.clk)  # change inputs away from the sampling edge
+        dut.d.value = value
+        await RisingEdge(dut.clk)  # DUT captures d here
+        await ReadOnly()  # wait for q to settle before reading it
+        assert dut.q.value == value, (
+            f"q={int(dut.q.value):#04x}, expected {value:#04x} one cycle after d was driven"
+        )
