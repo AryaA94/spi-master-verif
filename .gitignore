@@ -15,3 +15,4 @@ results.xml
 .vscode/
 .idea/
 .DS_Store
+tests/results/
