@@ -35,3 +35,14 @@ def test_no_tests_exits_two(tmp_path):
 
 def test_missing_file_exits_two(tmp_path):
     assert check_results.main(["x", str(tmp_path / "nope.xml")]) == 2
+
+
+def test_multiple_files_summed(tmp_path):
+    a = tmp_path / "a"
+    b = tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    ok = write_xml(a, PASS_CASE)
+    bad = write_xml(b, FAIL_CASE)
+    assert check_results.main(["x", ok, ok]) == 0
+    assert check_results.main(["x", ok, bad]) == 1

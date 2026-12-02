@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Exit non-zero if a cocotb results.xml contains any failed or errored test.
+"""Exit non-zero if any cocotb results.xml contains a failed or errored test.
 
 Why this exists: with cocotb 1.9, `make` returns exit code 0 even when tests
 fail (verified in M0). CI needs a non-zero code to turn red, so we read the
-JUnit-style results.xml that cocotb writes and decide ourselves.
+JUnit-style results files that cocotb writes and decide ourselves.
+
+Usage: check_results.py FILE [FILE ...]
 """
 
 import sys
@@ -22,16 +24,21 @@ def count_results(path):
 
 
 def main(argv):
-    path = argv[1] if len(argv) > 1 else "results.xml"
-    try:
-        total, failed = count_results(path)
-    except (OSError, ET.ParseError) as exc:
-        print(f"check_results: cannot read {path}: {exc}")
-        return 2
+    paths = argv[1:] or ["results.xml"]
+    total = failed = 0
+    for path in paths:
+        try:
+            t, f = count_results(path)
+        except (OSError, ET.ParseError) as exc:
+            print(f"check_results: cannot read {path}: {exc}")
+            return 2
+        print(f"check_results: {path}: {t - f}/{t} passed")
+        total += t
+        failed += f
     if total == 0:
-        print(f"check_results: no tests found in {path}")
+        print("check_results: no tests found")
         return 2
-    print(f"check_results: {total - failed}/{total} passed, {failed} failed")
+    print(f"check_results: TOTAL {total - failed}/{total} passed, {failed} failed")
     return 1 if failed else 0
 
 
