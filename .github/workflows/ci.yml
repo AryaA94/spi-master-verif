@@ -31,6 +31,9 @@ jobs:
           .venv/bin/python --version
           .venv/bin/pip install -r requirements.txt
 
+      - name: Lint RTL (verilator -Wall)
+        run: make lint
+
       - name: Unit tests (Python helpers)
         run: make unit
 
@@ -42,4 +45,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: results-${{ matrix.sim }}
-          path: tests/results.xml
+          path: tests/results/
