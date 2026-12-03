@@ -19,7 +19,7 @@ else ifeq ($(TOP),spi)
   export DATA_WIDTH CLK_DIV
   VERILOG_SOURCES = $(RTL_DIR)/spi_master.sv
   TOPLEVEL        = spi_master
-  MODULE          = test_spi_mode0
+  MODULE          = test_spi_directed
   RUN_NAME        = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)
   ifeq ($(SIM),verilator)
     COMPILE_ARGS += -GDATA_WIDTH=$(DATA_WIDTH) -GCLK_DIV=$(CLK_DIV)
