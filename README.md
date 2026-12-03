@@ -3,9 +3,11 @@
 A parameterized SPI master in SystemVerilog, verified with a Python (cocotb)
 testbench on Verilator. Student portfolio project; simulation only, no hardware.
 
-> **Status: M1 of 7.** `rtl/spi_master.sv` works in **mode 0 only**
-> (CPOL=0, CPHA=0), checked by 3 directed tests against a Python slave model.
-> Modes 1-3 come in M2. Behavior is defined in [docs/spec.md](docs/spec.md).
+> **Status: M2 of 7.** `rtl/spi_master.sv` supports all four SPI modes
+> (runtime `cpol`/`cpha`) and is parameterized by `DATA_WIDTH` and `CLK_DIV`.
+> Verified so far with directed tests only; random tests, protocol monitors,
+> coverage and mutation testing come in M3-M6. Behavior is defined in
+> [docs/spec.md](docs/spec.md).
 
 ## Quickstart
 
@@ -16,7 +18,7 @@ Needs Ubuntu 24.04 (or similar) with `verilator` and `iverilog` installed
 git clone https://github.com/AryaA94/spi-master-verif.git && cd spi-master-verif
 /usr/bin/python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-make test            # all cocotb tests on Verilator (SIM=icarus for Icarus)
+make test            # all cocotb tests, 6 parameter sets, Verilator (SIM=icarus for Icarus)
 make unit            # pytest for the Python helper scripts
 ```
 
@@ -26,7 +28,7 @@ make unit            # pytest for the Python helper scripts
 rtl/spi_master.sv        the design (SPI master)
 rtl/smoke.sv             M0 toolchain check, not part of the design
 docs/spec.md             the spec the tests are written from (rules R1-R11)
-tests/test_spi_mode0.py  directed tests (cite spec rules in every assert)
+tests/test_spi_directed.py  directed tests, all 4 modes (each assert cites a spec rule)
 tests/models/            Python reference slave model + bit-order helpers
 tests/unit/              plain pytest tests for the Python helpers
 scripts/check_results.py turns cocotb results into a pass/fail exit code
@@ -42,12 +44,27 @@ Icarus Verilog 12.0, cocotb 1.9.2, Python 3.13 locally / 3.12 in CI (system Pyth
 
 ## Results
 
-None yet. Every number added here will come with the command that produces it.
+Simulation results from this repo's own testbench (no hardware).
+
+**Directed tests (M2).** `make test` runs 8 directed tests x 4 SPI modes = 32
+tests at each of 6 parameter sets (`DATA_WIDTH:CLK_DIV` = 8:1, 8:2, 8:4, 8:7,
+16:1, 16:3), plus 2 smoke tests.
+
+| Command | Result |
+|---|---|
+| `make test SIM=verilator` | 194/194 passed |
+| `make test SIM=icarus` | 194/194 passed |
+| `make lint` | 0 Verilator `-Wall` warnings at all 6 parameter sets |
+
+Directed tests: single transfer; three transfers; data patterns 0x00/0xFF/0xAA/0x55;
+back-to-back (next start one clock after `done`); `start` held high while busy;
+reset at 4 points in a transfer; `cpol`/`cpha` changes while idle and mid-transfer;
+idle levels after reset.
 
 ## Limitations
 
 - Simulation only. Nothing has been run on an FPGA or real SPI device.
-- Only mode 0 is implemented so far; `cpol`/`cpha` inputs are ignored (M1).
+- Directed tests only so far: no random stimulus, coverage or mutation score yet.
 - The slave model and the RTL were both written for this project, from the
   same spec, so a misreading of the spec could be shared by both.
 - Only tested on Ubuntu 24.04 (local container and GitHub Actions).
