@@ -4,15 +4,23 @@ RESULTS = tests/results
 
 .PHONY: test lint unit waves clean
 
-test:            ## run all cocotb tests; non-zero exit if any test fails
+# Parameter sets every test runs at, as DATA_WIDTH:CLK_DIV.
+PARAMS ?= 8:1 8:2 8:4 8:7 16:1 16:3
+
+test:            ## run all cocotb tests at every PARAMS set; fail if any test fails
 	rm -rf $(RESULTS)
 	$(MAKE) -C tests SIM=$(SIM) TOP=smoke
-	$(MAKE) -C tests SIM=$(SIM) TOP=spi
+	@set -e; for p in $(PARAMS); do \
+	  $(MAKE) -C tests SIM=$(SIM) TOP=spi DATA_WIDTH=$${p%%:*} CLK_DIV=$${p##*:}; \
+	done
 	python3 scripts/check_results.py $(RESULTS)/*.xml
 
-lint:            ## Verilator lint with all warnings on
+lint:            ## Verilator lint with all warnings on, at every PARAMS set
 	verilator --lint-only -Wall rtl/smoke.sv
-	verilator --lint-only -Wall rtl/spi_master.sv
+	@set -e; for p in $(PARAMS); do \
+	  echo "lint spi_master DATA_WIDTH=$${p%%:*} CLK_DIV=$${p##*:}"; \
+	  verilator --lint-only -Wall -GDATA_WIDTH=$${p%%:*} -GCLK_DIV=$${p##*:} rtl/spi_master.sv; \
+	done
 
 unit:            ## pytest unit tests for the Python helpers (no simulator)
 	python3 -m pytest -q tests/unit
