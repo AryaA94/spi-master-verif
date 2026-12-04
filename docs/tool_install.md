@@ -10,8 +10,10 @@ Verified on **Ubuntu 24.04.5 LTS** (Linux container) and on the GitHub Actions
 | Icarus Verilog | 12.0 | `apt install iverilog` |
 | cocotb | 1.9.2 | `pip install -r requirements.txt` |
 | pytest | 8.3.4 | `pip install -r requirements.txt` |
+| cocotb-coverage | 1.2.0 | `pip install -r requirements.txt` |
+| matplotlib | 3.9.2 (only to redraw the README waveform) | `pip install -r requirements-docs.txt` |
 | GNU Make | 4.3 | system |
-| GTKWave | 3.3.116 (apt candidate; optional, not used in CI) | `apt install gtkwave` |
+| GTKWave | 3.3.116 (apt candidate; optional, not used in CI or for the README image) | `apt install gtkwave` |
 
 ## Install
 
@@ -40,7 +42,14 @@ cocotb sets `PYTHONHOME` to the Python it is installed in. If those differ
 (e.g. `actions/setup-python` 3.13 vs runner system 3.12) the build dies with
 `No module named 'encodings'`. So the venv must be made from `/usr/bin/python3`.
 
+## Assertions: why Python monitors
+
+Checked in M4: Verilator 5.020 accepts concurrent SVA (`assert property`),
+Icarus Verilog 12 rejects it with a syntax error. The protocol checks are
+therefore written as a cocotb monitor so they run on both simulators.
+
 ## Waveforms
 
 - Verilator: `make waves` writes `tests/dump.vcd` and opens GTKWave.
-- Icarus: `make -C tests SIM=icarus WAVES=1` writes `tests/sim_build/smoke.fst`.
+- Icarus: `make -C tests TOP=spi SIM=icarus WAVES=1` writes an FST file in the run's `tests/sim_build/` folder.
+- `make wave-png` redraws `docs/img/waves_modes.png` from a fresh Verilator VCD.
