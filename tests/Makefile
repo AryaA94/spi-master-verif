@@ -6,7 +6,11 @@ SIM          ?= verilator
 TOP          ?= spi
 TOPLEVEL_LANG = verilog
 RTL_DIR       = $(abspath ../rtl)
-RESULTS_DIR   = $(abspath results)
+RESULTS_DIR  ?= $(abspath results)
+# DEFINES=MUT_X turns on a deliberate bug (mutation testing); TAG names the run.
+DEFINES      ?=
+TAG          ?=
+COMPILE_ARGS += $(addprefix -D,$(DEFINES))
 
 ifeq ($(TOP),smoke)
   VERILOG_SOURCES = $(RTL_DIR)/smoke.sv
@@ -20,7 +24,7 @@ else ifeq ($(TOP),spi)
   VERILOG_SOURCES = $(RTL_DIR)/spi_master.sv
   TOPLEVEL        = spi_master
   MODULE          = test_spi_directed
-  RUN_NAME        = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)
+  RUN_NAME        = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)$(TAG)
   ifeq ($(SIM),verilator)
     COMPILE_ARGS += -GDATA_WIDTH=$(DATA_WIDTH) -GCLK_DIV=$(CLK_DIV)
   else ifeq ($(SIM),icarus)
@@ -31,13 +35,13 @@ else ifeq ($(TOP),spi_random)
   CLK_DIV        ?= 4
   RANDOM_SEED    ?= 1
   NUM_TRANSFERS  ?= 200
-  export DATA_WIDTH CLK_DIV RANDOM_SEED NUM_TRANSFERS RANDOM_LOG
+  export DATA_WIDTH CLK_DIV RANDOM_SEED NUM_TRANSFERS RANDOM_LOG COVERAGE_FILE
   VERILOG_SOURCES = $(RTL_DIR)/spi_master.sv
   TOPLEVEL        = spi_master
   MODULE          = test_spi_random
-  RUN_NAME        = spi_random_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)_s$(RANDOM_SEED)
+  RUN_NAME        = spi_random_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)_s$(RANDOM_SEED)$(TAG)
   # Same compiled model as TOP=spi: only the Python test differs.
-  BUILD_NAME      = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)
+  BUILD_NAME      = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)$(TAG)
   ifeq ($(SIM),verilator)
     COMPILE_ARGS += -GDATA_WIDTH=$(DATA_WIDTH) -GCLK_DIV=$(CLK_DIV)
   else ifeq ($(SIM),icarus)
