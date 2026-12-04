@@ -26,13 +26,32 @@ else ifeq ($(TOP),spi)
   else ifeq ($(SIM),icarus)
     COMPILE_ARGS += -Pspi_master.DATA_WIDTH=$(DATA_WIDTH) -Pspi_master.CLK_DIV=$(CLK_DIV)
   endif
+else ifeq ($(TOP),spi_random)
+  DATA_WIDTH     ?= 8
+  CLK_DIV        ?= 4
+  RANDOM_SEED    ?= 1
+  NUM_TRANSFERS  ?= 200
+  export DATA_WIDTH CLK_DIV RANDOM_SEED NUM_TRANSFERS RANDOM_LOG
+  VERILOG_SOURCES = $(RTL_DIR)/spi_master.sv
+  TOPLEVEL        = spi_master
+  MODULE          = test_spi_random
+  RUN_NAME        = spi_random_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)_s$(RANDOM_SEED)
+  # Same compiled model as TOP=spi: only the Python test differs.
+  BUILD_NAME      = spi_$(SIM)_w$(DATA_WIDTH)_d$(CLK_DIV)
+  ifeq ($(SIM),verilator)
+    COMPILE_ARGS += -GDATA_WIDTH=$(DATA_WIDTH) -GCLK_DIV=$(CLK_DIV)
+  else ifeq ($(SIM),icarus)
+    COMPILE_ARGS += -Pspi_master.DATA_WIDTH=$(DATA_WIDTH) -Pspi_master.CLK_DIV=$(CLK_DIV)
+  endif
 else
-  $(error unknown TOP=$(TOP), use smoke or spi)
+  $(error unknown TOP=$(TOP), use smoke, spi or spi_random)
 endif
+
+BUILD_NAME ?= $(RUN_NAME)
 
 # One build dir and one results file per (design, simulator, parameters),
 # so different runs never reuse each other's compiled model.
-SIM_BUILD = sim_build/$(RUN_NAME)
+SIM_BUILD = sim_build/$(BUILD_NAME)
 export COCOTB_RESULTS_FILE = $(RESULTS_DIR)/$(RUN_NAME).xml
 $(shell mkdir -p $(RESULTS_DIR))
 
