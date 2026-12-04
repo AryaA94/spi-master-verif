@@ -6,8 +6,11 @@ DATA_WIDTH and CLK_DIV come from the Makefile as environment variables, so
 the same tests run for every parameter set the RTL is built with.
 Each test is generated once per SPI mode (0-3) with cocotb's TestFactory,
 so result names end in _001.._004 = mode 0..3.
+Every test also runs the protocol monitor (tests/models/protocol_monitor.py),
+which checks the pin rules on every clock and fails the test on any violation.
 """
 
+import functools
 import os
 
 import cocotb
@@ -15,6 +18,7 @@ from cocotb.clock import Clock
 from cocotb.regression import TestFactory
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
+from models.protocol_monitor import ProtocolMonitor
 from models.spi_slave import SpiSlave
 
 N = int(os.environ.get("DATA_WIDTH", "8"))
@@ -70,7 +74,30 @@ async def setup(dut, mode, responses):
     await FallingEdge(dut.clk)
     dut.rst_n.value = 1
     slave.start()
+    monitor = ProtocolMonitor(dut, N, CLK_DIV)
+    monitor.start()
+    _monitors.append(monitor)
     return slave
+
+
+_monitors = []  # monitor started by setup() for the running test
+
+
+def with_monitor(test):
+    """Wrap a test: after it ends, the protocol monitor must have no violations."""
+    @functools.wraps(test)
+    async def wrapper(dut, mode):
+        _monitors.clear()
+        try:
+            await test(dut, mode)
+            await ClockCycles(dut.clk, 2)
+        finally:  # record even if the test's own checks failed first
+            for monitor in _monitors:
+                dut._log.info(monitor.summary())
+                monitor.record(f"{test.__name__}_mode{mode}")
+        for monitor in _monitors:
+            monitor.assert_clean()
+    return wrapper
 
 
 async def start_transfer(dut, tx_word):
@@ -296,6 +323,6 @@ for _test in (
     mode_change,
     idle_after_reset,
 ):
-    _tf = TestFactory(_test)
+    _tf = TestFactory(with_monitor(_test))
     _tf.add_option("mode", MODES)
     _tf.generate_tests()
