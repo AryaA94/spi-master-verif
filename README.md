@@ -170,6 +170,9 @@ These are bugs in my own tests, found by checking that tests can fail:
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push, on Verilator and
 Icarus: lint, unit tests, and `make regress SEEDS_N=3`. A second workflow
 (`mutation.yml`) reruns the mutation table when RTL or tests change.
+The short CI regression (seeds 1-3 plus the 3 closure runs) reaches 125/128
+cross bins (97.66%) in its log; the 100% figure above needs the full
+`make regress` (seeds 1-20 plus closure runs).
 
 ## Repo layout
 
