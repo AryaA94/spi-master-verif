@@ -2,3 +2,9 @@
 # Verilator >= 5.036, and Ubuntu 24.04 apt ships Verilator 5.020.
 cocotb==1.9.2
 pytest==8.3.4
+# Functional coverage (M5). 1.2.0 is the last release before 2.0; it works
+# with cocotb 1.9.2 here. Its dependencies are pinned too.
+cocotb-coverage==1.2.0
+python-constraint==1.4.0
+PyYAML==6.0.4
+find_libpython==0.5.1

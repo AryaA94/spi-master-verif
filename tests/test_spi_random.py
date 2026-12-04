@@ -29,6 +29,8 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
+from models import coverage_model
+from models.protocol_monitor import ProtocolMonitor
 from models.scoreboard import Scoreboard
 from models.spi_slave import SpiSlave
 from models.stimulus import random_gap, random_word
@@ -101,6 +103,8 @@ async def random_transfers(dut):
     dut.rst_n.value = 1
     slave.start()
     cocotb.start_soon(host_monitor(dut, sb))
+    monitor = ProtocolMonitor(dut, N, CLK_DIV)
+    monitor.start()
     await RisingEdge(dut.clk)
     await ReadOnly()
 
@@ -148,7 +152,20 @@ async def random_transfers(dut):
             if dut.done.value == 1:
                 finished = True
                 break
+        if not finished:
+            monitor.record(f"random_seed{seed}")
         assert finished, f"seed={seed}: transfer {i} never finished (no done)"
+
+        # Functional coverage, one sample per transfer (M5).
+        if t["poke_at"] is not None:
+            coverage_model.sample_event("start_while_busy")
+        if t["abort_at"] is not None:
+            coverage_model.sample_event("reset_mid_transfer")
+        else:
+            b2b = t["gap"] == 0 and i > 0 and plan[i - 1]["abort_at"] is None
+            coverage_model.sample_transfer(dict(
+                mode=t["mode"], clk_div=CLK_DIV, width=N, tx=t["tx"], miso=t["miso"],
+                gap_bin="back_to_back" if b2b else "gapped"))
 
     await ClockCycles(dut.clk, 2)
     ok = sb.finish()
@@ -162,6 +179,11 @@ async def random_transfers(dut):
     dut._log.info(f"modes {dict(sorted(modes.items()))}, data kinds {dict(kinds)}, "
                   f"back-to-back {b2b}, start-while-busy pokes {pokes}, resets {aborts}")
     dut._log.info(sb.summary())
+    dut._log.info(monitor.summary())
+
+    cov_path = os.environ.get("COVERAGE_FILE")
+    if cov_path:
+        coverage_model.export(cov_path)
 
     log_path = os.environ.get("RANDOM_LOG")
     if log_path:  # transaction log, used to prove a seed replays exactly
@@ -174,6 +196,8 @@ async def random_transfers(dut):
                         f"miso={t['miso']:#x} poke={t['poke_at']} abort={t['abort_at']} "
                         f"rx={rx}\n")
 
-    for m in sb.mismatches[:10]:
+    monitor.record(f"random_seed{seed}")
+    for m in sb.mismatches[:10] + monitor.violations[:10]:
         dut._log.error(m)
+    monitor.assert_clean()
     assert ok, f"seed={seed}: {len(sb.mismatches)} scoreboard mismatches (first: {sb.mismatches[0]})"
