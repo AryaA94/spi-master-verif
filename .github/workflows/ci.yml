@@ -40,6 +40,9 @@ jobs:
       - name: cocotb tests (${{ matrix.sim }})
         run: make test SIM=${{ matrix.sim }}
 
+      - name: Constrained-random, 3 seeds (${{ matrix.sim }})
+        run: make random SIM=${{ matrix.sim }} SEEDS="1 2 3"
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
