@@ -37,11 +37,10 @@ jobs:
       - name: Unit tests (Python helpers)
         run: make unit
 
-      - name: cocotb tests (${{ matrix.sim }})
-        run: make test SIM=${{ matrix.sim }}
-
-      - name: Constrained-random, 3 seeds (${{ matrix.sim }})
-        run: make random SIM=${{ matrix.sim }} SEEDS="1 2 3"
+      # Short regression: directed suite at 6 param sets, random seeds 1-3,
+      # the 3 coverage-closure runs, and a merged coverage report.
+      - name: Regression, 3 seeds (${{ matrix.sim }})
+        run: make regress SIM=${{ matrix.sim }} SEEDS_N=3
 
       - name: Upload results
         if: always()

@@ -1,0 +1,40 @@
+name: Mutation
+
+# Injects each deliberate RTL bug (MUT_* defines) and checks the testbench
+# catches it. Slower than CI, so it runs only when RTL, tests or the script
+# change, or by hand from the Actions tab.
+on:
+  push:
+    paths:
+      - "rtl/**"
+      - "tests/**"
+      - "scripts/mutation_run.py"
+  workflow_dispatch:
+
+jobs:
+  mutation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install simulators (Ubuntu 24.04 apt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator iverilog
+
+      # System Python, same reason as ci.yml.
+      - name: Install Python dependencies (pinned, system-Python venv)
+        run: |
+          /usr/bin/python3 -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Mutation run (Verilator)
+        run: make mutation SIM=verilator JOBS=4
+
+      - name: Upload summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-summary
+          path: tests/results_mutation/summary.md
